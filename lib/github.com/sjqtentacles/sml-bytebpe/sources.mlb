@@ -1,0 +1,11 @@
+(* Source files for sml-bytebpe, in dependency order: vendored sml-json (for
+   vocab.json; itself pulls in sml-parsec) and sml-unicode (UTF-8 codec), then
+   our own files. *)
+
+$(SML_LIB)/basis/basis.mlb
+
+../sml-json/sources.mlb
+../sml-unicode/sources.mlb
+
+bytebpe.sig
+bytebpe.sml

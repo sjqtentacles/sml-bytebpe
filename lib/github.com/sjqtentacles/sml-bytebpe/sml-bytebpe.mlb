@@ -1,0 +1,5 @@
+(* sml-bytebpe: public library basis. Re-exports the vendored sml-json /
+   sml-parsec / sml-unicode cores plus the tokenizer. Consumers reference this. *)
+$(SML_LIB)/basis/basis.mlb
+
+sources.mlb
