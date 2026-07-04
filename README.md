@@ -14,6 +14,16 @@ and `decode ∘ encode = id` for any input.
 output is **byte-identical under MLton and Poly/ML**. Lookups use a sorted-vector
 binary search, so loading the full 50k-merge GPT-2 tables is practical.
 
+## Installation
+
+```
+smlpkg add github.com/sjqtentacles/sml-bytebpe
+smlpkg sync
+```
+
+Depends on [`sml-json`](https://github.com/sjqtentacles/sml-json) and
+[`sml-unicode`](https://github.com/sjqtentacles/sml-unicode) (fetched by `smlpkg sync`).
+
 ## Usage
 
 ```sml
