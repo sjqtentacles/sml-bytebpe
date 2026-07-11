@@ -67,6 +67,28 @@ identically), but **not** for non-ASCII letters or digits (e.g. accented Latin,
 CJK, Arabic-Indic digits). `sml-unicode` provides the UTF-8 codec but no character
 classes, so full Unicode `\p{L}`/`\p{N}` is out of scope.
 
+## Example
+
+`make example` builds and runs [`examples/demo.sml`](examples/demo.sml), which
+round-trips a couple of bytes through the GPT-2 byte<->unicode map, pre-tokenizes
+`"banana time"`, and builds a tiny hand-derived vocab/merge table to BPE-encode
+and decode `"banana"` (output is byte-identical under MLton and Poly/ML):
+
+```
+GPT-2 byte<->unicode map:
+  byteToUnicode 65 = 65  (unicodeToByte back = 65)
+  byteToUnicode 255 = 255  (unicodeToByte back = 255)
+
+Pre-tokenize "banana time":
+  ["banana"," time"]
+
+Tiny hand-built tokenizer (vocab a/b/n/an, merge a+n):
+  vocabSize = 4
+  encode "banana" = [1,3,3,0]
+  decode [1,3,3,0] = "banana"
+  decode o encode = id: true
+```
+
 ## Testing
 
 ```
