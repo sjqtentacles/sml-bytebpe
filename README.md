@@ -8,7 +8,7 @@ GPT-2 tokenizes by byte-level BPE: text is UTF-8 encoded, every byte is mapped t
 a printable "unicode" character (`bytes_to_unicode`), the text is pre-tokenized by
 GPT-2's fixed regex, and each piece is merged by the ranked BPE merges into
 vocabulary tokens. Because it works on *bytes*, it never emits an unknown token,
-and `decode ∘ encode = id` for any input.
+and `decode ∘ encode = id` for any input, valid UTF-8 or not.
 
 `encode`/`decode` are pure and deterministic — token ids are integers, so the
 output is **byte-identical under MLton and Poly/ML**. Lookups use a sorted-vector
@@ -96,7 +96,7 @@ make test       # MLton
 make test-poly  # Poly/ML
 ```
 
-31 assertions, green on MLton and Poly/ML with byte-identical output. Two tiers:
+47 assertions, green on MLton and Poly/ML with byte-identical output. Two tiers:
 
 1. **Core algorithm** on a tiny custom vocab/merges whose tokenization is
    hand-derivable — proving the merge algorithm + byte mapping without any GPT-2 file.
