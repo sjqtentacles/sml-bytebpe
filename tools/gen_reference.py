@@ -50,8 +50,9 @@ byte_encoder = bytes_to_unicode()
 BYTE_CP = [ord(byte_encoder[b]) for b in range(256)]
 
 vocab = json.load(open(VJSON, encoding="utf-8"))                       # token -> id
-merges = [tuple(l.split()) for l in open(MTXT, encoding="utf-8").read().split("\n")
-          if l and not l.startswith("#")]
+# Drop the "#version" header only: later lines starting with "#" are merges.
+merges = [tuple(l.split()) for l in open(MTXT, encoding="utf-8").read().split("\n")[1:]
+          if l]
 bpe_ranks = {m: i for i, m in enumerate(merges)}
 
 applied, seen = set(), set()

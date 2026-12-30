@@ -24,6 +24,32 @@ struct
       val () = section "pretokenize (GPT-2 fixed split)"
       val () = checkStringList "hello world" (["hello", " world"], X.pretokenize "hello world")
       val () = checkStringList "a   b"        (["a", "  ", " b"],   X.pretokenize "a   b")
+      (* only U+0020 joins the run after it: the pattern says ` ?`, not `\s?` *)
+      val () = checkStringList "tab before a word" (["\t", "word"], X.pretokenize "\tword")
+      val () = checkStringList "blank line" (["a", "\n", "\n", "b"], X.pretokenize "a\n\nb")
+      val () = checkStringList "newline then space" (["a", "\n", " b"], X.pretokenize "a\n b")
+      val () = checkStringList "tab before digits and symbols"
+                 (["\t", "12", "\t", "!?"], X.pretokenize "\t12\t!?")
+
+      val () = section "any byte string is accepted"
+      val () = checkStringList "lone byte 255" (["\255"], X.pretokenize "\255")
+      val () = checkStringList "truncated sequence between words"
+                 (["a", " \195", " b"], X.pretokenize "a \195 b")
+      val () = checkStringList "overlong and surrogate forms"
+                 (["x", "\192\128", "y", "\237\160\128", "z"],
+                  X.pretokenize "x\192\128y\237\160\128z")
+      val () = checkStringList "valid multi-byte characters stay whole"
+                 (["cat", " \240\159\144\177"], X.pretokenize "cat \240\159\144\177")
+      val bytesTok =
+        X.make { vocab = List.tabulate
+                           (256, fn b => (Unicode.encodeUtf8 [X.byteToUnicode b], b)),
+                 merges = [] }
+      val allBytes = String.implode (List.tabulate (256, Char.chr))
+      val () = checkIntList "encode all 256 bytes"
+                 (List.tabulate (256, fn b => b), X.encode bytesTok allBytes)
+      val () = check "decode o encode = id on bytes in descending order"
+                 (let val s = String.implode (List.rev (String.explode allBytes))
+                  in X.decode bytesTok (X.encode bytesTok s) = s end)
 
       val () = section "core BPE algorithm (custom vocab, hand-derived)"
       val tok = X.make
@@ -43,6 +69,25 @@ struct
                               merges = "#version: 0.2\na b\n" }
       val () = checkIntList "fromGpt2 encode ab = [ab]" ([2], X.encode tok2 "ab")
       val () = checkString  "fromGpt2 decode [2] = ab"  ("ab", X.decode tok2 [2])
+
+      (* the official vocab.json escapes non-ASCII keys: "\u0120" is the space *)
+      val esc = X.fromGpt2 { vocab = "{\"\\u0120\":220,\"a\":64,\"\\u0120a\":257}",
+                             merges = "" }
+      val raw = X.fromGpt2 { vocab = "{\"\196\160\":220,\"a\":64,\"\196\160a\":257}",
+                             merges = "\196\160 a\n" }
+      val () = checkIntList "escaped key: encode \" a\"" ([220,64], X.encode esc " a")
+      val () = checkString  "escaped key: decode [220]"  (" ", X.decode esc [220])
+      val () = checkIntList "raw UTF-8 key: encode \" a\"" ([257], X.encode raw " a")
+
+      (* only the first line is a header; "# #" is a merge like any other *)
+      val hashVocab = "{\"#\":2,\"##\":2235,\"a\":64,\"#a\":7}"
+      fun hashes merges = X.encode (X.fromGpt2 { vocab = hashVocab, merges = merges })
+      val () = checkIntList "merge \"# #\" after the header"
+                 ([2235], hashes "#version: 0.2\n# #\n" "##")
+      val () = checkIntList "merge \"# #\" keeps its rank"
+                 ([2235,64], hashes "#version: 0.2\r\n# #\r\n# a\r\n" "##a")
+      val () = checkIntList "no header at all"
+                 ([2235], hashes "a a\n# #\n" "##")
 
       val () = section "GPT-2 conformance (real slice; ids from tiktoken)"
       val g = X.make { vocab = Golden.vocab, merges = Golden.merges }
